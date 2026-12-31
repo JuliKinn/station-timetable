@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JR北海道 札幌駅 機械式反転フラップ発車標</title>
+    <style>
+        :root {
+            --bg-dark: #090a0c;
+            --panel-bg: #13161a;
+            --border-color: #262a32;
+            --jr-hokkaido-green: #22c55e;
+            --airport-blue: #0066b3;
+            --express-red: #ba1212;
+            --sp-rapid-crimson: #800a0a;
+            --local-slate: #252a33;
+            --ended-dark: #1b1d22;
+            --text-main: #f0f3f6;
+            --text-dim: #7f8a96;
+            --flap-bg: #18191c;
+            --seam-color: #070809;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: hidden;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Fixed Navigation Header */
+        header {
+            width: 100%;
+            background: #0d0f12;
+            border-bottom: 2px solid var(--border-color);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Iconic JR Hokkaido Light Green */
+        .jr-logo {
+            background: var(--jr-hokkaido-green);
+            color: #06230f;
+            font-weight: 900;
+            font-size: 0.95rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.05em;
+        }
+
+        .brand-text h1 {
+            font-size: 1.05rem;
+            letter-spacing: 0.06em;
+        }
+
+        .brand-text span {
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            letter-spacing: 0.08em;
+        }
+
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.75rem;
+            color: #00e676;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #00e676;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #00e676;
+            animation: pulse 1.6s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        /* Main Viewport Stage */
+        #viewport-stage {
+            width: 100%;
+            max-width: 1880px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px 10px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Scaler Wrapper */
+        #scale-wrapper {
+            width: 880px;
+            transform-origin: top center;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+
+        /* Clocks Layout */
+        .clock-group-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .clock-card {
+            background: linear-gradient(180deg, #181b20 0%, #101215 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+            width: 100%;
+        }
+
+        .clock-title {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .tz-tag {
+            background: #232832;
+            color: #64b5f6;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* Universal Flap Unit */
+        .flap-unit {
+            position: relative;
+            perspective: 300px;
+            background: var(--flap-bg);
+            border-radius: 3px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.6);
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        .half {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 50%;
+            overflow: hidden;
+            background: #191b1f;
+            color: #f5f5f5;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        .half .inner {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            white-space: nowrap;
+        }
+
+        .top-static {
+            top: 0;
+            border-top-left-radius: 3px;
+            border-top-right-radius: 3px;
+            border-bottom: 1px solid var(--seam-color);
+            z-index: 1;
+        }
+        .top-static .inner { transform: translateY(0); }
+
+        .bottom-static {
+            bottom: 0;
+            border-bottom-left-radius: 3px;
+            border-bottom-right-radius: 3px;
+            z-index: 1;
+        }
+
+        .fold-down {
+            top: 0;
+            transform-origin: 50% 100%;
+            border-top-left-radius: 3px;
+            border-top-right-radius: 3px;
+            border-bottom: 1px solid var(--seam-color);
+            z-index: 3;
+        }
+        .fold-down .inner { transform: translateY(0); }
+
+        .fold-up {
+            bottom: 0;
+            transform-origin: 50% 0%;
+            border-bottom-left-radius: 3px;
+            border-bottom-right-radius: 3px;
+            transform: rotateX(90deg);
+            z-index: 2;
+        }
+
+        .flipping .fold-down { animation: flipTop 0.08s linear forwards; }
+        .flipping .fold-up { animation: flipBottom 0.08s 0.08s linear forwards; }
+
+        @keyframes flipTop {
+            0% { transform: rotateX(0deg); }
+            100% { transform: rotateX(90deg); }
+        }
+        @keyframes flipBottom {
+            0% { transform: rotateX(90deg); }
+            100% { transform: rotateX(0deg); }
+        }
+
+        /* Master Hero Flap Units */
+        .clock-card .flap-unit {
+            width: 38px;
+            height: 56px;
+            font-size: 2.5rem;
+            font-weight: 800;
+            font-family: "Impact", "Arial Black", monospace;
+        }
+        .clock-card .half { height: 28px; }
+        .clock-card .half .inner { height: 56px; }
+        .clock-card .bottom-static .inner,
+        .clock-card .fold-up .inner { transform: translateY(-28px); }
+        .clock-card .colon {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #777;
+            margin: 0 2px;
+            line-height: 1;
+        }
+
+        /* Modules List & Responsive Dynamic Grid */
+        .modules-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+        }
+
+        @media (min-width: 1820px) {
+            #scale-wrapper {
+                width: 1800px;
+            }
+            .modules-list {
+                display: grid;
+                grid-template-columns: 880px 880px;
+                justify-content: center;
+                gap: 30px 40px;
+            }
+            .modules-list .module-card:last-child {
+                grid-column: 1 / -1;
+                width: 880px;
+                margin: 0 auto;
+            }
+        }
+
+        .module-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+            width: 880px;
+        }
+
+        .module-header {
+            padding: 12px 18px;
+            background: #0f1114;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .module-title-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .module-name-jp {
+            font-size: 1.05rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .module-name-en {
+            font-size: 0.68rem;
+            color: var(--text-dim);
+            white-space: nowrap;
+        }
+
+        /* Departure Data Table */
+        .board-table {
+            width: 100%;
+            padding: 12px 16px;
+        }
+
+        .table-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #22262e;
+            text-align: center;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 9px 0;
+            border-bottom: 1px solid #1a1d22;
+            text-align: center;
+        }
+        .row:last-child { border-bottom: none; }
+
+        /* Stacked Header Cells */
+        .header-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .head-jp {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: #b5c0cd;
+            line-height: 1.2;
+            letter-spacing: 0.04em;
+        }
+
+        .head-en {
+            font-size: 0.58rem;
+            font-weight: 700;
+            color: var(--text-dim);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+
+        /* Standardized Rigid Columns */
+        .col-order { width: 44px; flex-shrink: 0; }
+        .col-time  { width: 110px; flex-shrink: 0; }
+        .col-type  { width: 165px; flex-shrink: 0; }
+        .col-dest  { width: 330px; flex-shrink: 0; }
+        .col-track { width: 50px; flex-shrink: 0; }
+
+        .tag-order {
+            color: #ffcc00;
+            font-weight: 800;
+            font-size: 0.85rem;
+        }
+
+        /* Row Split-Flap Assemblies */
+        .row .time-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+        }
+
+        .row .numeric-drum {
+            width: 20px;
+            height: 36px;
+            font-size: 1.45rem;
+            line-height: 36px;
+            font-weight: 700;
+            font-family: monospace;
+        }
+        .row .numeric-drum .half { height: 18px; }
+        .row .numeric-drum .half .inner { height: 36px; line-height: 36px; }
+        .row .numeric-drum .bottom-static .inner,
+        .row .numeric-drum .fold-up .inner { transform: translateY(-18px); }
+        .row .colon { font-size: 1.1rem; color: #777; margin: 0 1px; }
+
+        .row .word-drum {
+            height: 36px;
+            border-radius: 4px;
+        }
+        .row .word-drum .half { height: 18px; }
+        .row .word-drum .half .inner {
+            height: 36px;
+            padding: 0;
+        }
+        .row .word-drum .bottom-static .inner,
+        .row .word-drum .fold-up .inner { transform: translateY(-18px); }
+
+        /* Edge-to-Edge Full Colored Type Drum Plate */
+        .type-plate {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            border-radius: 3px;
+            box-shadow: inset 0 0 4px rgba(0,0,0,0.4);
+        }
+
+        .type-plate-local { background: var(--local-slate); color: #f0f3f6; }
+        .type-plate-rapid { background: var(--airport-blue); color: #ffffff; }
+        .type-plate-sp-rapid { background: var(--sp-rapid-crimson); color: #ffffff; }
+        .type-plate-ltd-exp { background: var(--express-red); color: #ffffff; }
+        .type-plate-ended { background: var(--ended-dark); color: #7f8a96; }
+
+        .type-kanji {
+            font-size: 0.92rem;
+            font-weight: 900;
+            line-height: 1.15;
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+        .type-kanji[data-len="2"] { letter-spacing: 0.4em; padding-left: 0.4em; }
+
+        .type-romaji {
+            font-size: 0.55rem;
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            opacity: 0.85;
+            white-space: nowrap;
+        }
+
+        /* Destination Drum: Standardized & Centered */
+        .dest-drum-plate {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            padding: 0 6px;
+        }
+
+        .dest-kanji {
+            font-size: 0.95rem;
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: 0.08em;
+            white-space: nowrap;
+        }
+        .dest-kanji[data-len="2"] {
+            letter-spacing: 0.8em;
+            padding-left: 0.8em;
+        }
+
+        .dest-romaji {
+            font-size: 0.6rem;
+            color: var(--text-dim);
+            line-height: 1.1;
+            white-space: nowrap;
+        }
+
+        /* Track Drum */
+        .track-num-drum {
+            width: 26px;
+            height: 36px;
+            font-size: 1.5rem;
+            line-height: 36px;
+            font-weight: 800;
+            font-family: "Impact", monospace;
+            color: #00e676;
+        }
+        .track-num-drum .half { height: 18px; }
+        .track-num-drum .half .inner { height: 36px; line-height: 36px; }
+        .track-num-drum .bottom-static .inner,
+        .track-num-drum .fold-up .inner { transform: translateY(-18px); }
+
+        /* Footer */
+        footer {
+            width: 100%;
+            background: #0d0f12;
+            border-top: 1px solid var(--border-color);
+            padding: 20px;
+            text-align: center;
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <div class="jr-logo">JR北海道</div>
+        <div class="brand-text">
+            <h1>札幌駅 機械式反転フラップ発車標</h1>
+            <span>JR HOKKAIDO SAPPORO STATION SOLARI SYSTEM</span>
+        </div>
+    </div>
+    <div class="live-badge">
+        <div class="live-dot"></div>
+        <span>MECHANICAL FLAP ACTIVE</span>
+    </div>
+</header>
+
+<main id="viewport-stage">
+    <div id="scale-wrapper">
+        <!-- Master Clocks -->
+        <div class="clock-group-wrapper">
+            <!-- Device Local Time with dynamic UTC offset -->
+            <section class="clock-card">
+                <div class="clock-title">
+                    現地時刻 Local Device Time: <span class="tz-tag" id="local-tz-tag">LOCAL (UTC)</span>
+                </div>
+                <div class="flap-clock" style="display: flex; align-items: center; gap: 4px;">
+                    <div class="flap-unit" id="lc-h1"></div>
+                    <div class="flap-unit" id="lc-h2"></div>
+                    <div class="colon">:</div>
+                    <div class="flap-unit" id="lc-m1"></div>
+                    <div class="flap-unit" id="lc-m2"></div>
+                    <div class="colon">:</div>
+                    <div class="flap-unit" id="lc-s1"></div>
+                    <div class="flap-unit" id="lc-s2"></div>
+                </div>
+            </section>
+
+            <!-- JST Clock (Displayed conditionally if Local != JST) -->
+            <section class="clock-card" id="jst-clock-card" style="display: none;">
+                <div class="clock-title">
+                    日本標準時 Japan Standard Time: <span class="tz-tag" style="color: #ffca28;">Asia/Tokyo (UTC+9)</span>
+                </div>
+                <div class="flap-clock" style="display: flex; align-items: center; gap: 4px;">
+                    <div class="flap-unit" id="jc-h1"></div>
+                    <div class="flap-unit" id="jc-h2"></div>
+                    <div class="colon">:</div>
+                    <div class="flap-unit" id="jc-m1"></div>
+                    <div class="flap-unit" id="jc-m2"></div>
+                    <div class="colon">:</div>
+                    <div class="flap-unit" id="jc-s1"></div>
+                    <div class="flap-unit" id="jc-s2"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- 5 Sapporo Station Departure Modules -->
+        <div class="modules-list">
+
+            <!-- Module 1: Southbound -->
+            <section class="module-card">
+                <div class="module-header">
+                    <div class="module-title-box">
+                        <div class="module-name-jp">苫小牧・東室蘭・函館・帯広・釧路方面</div>
+                        <div class="module-name-en">For Tomakomai, Higashi-Muroran, Hakodate, Obihiro, Kushiro</div>
+                    </div>
+                </div>
+                <div class="board-table">
+                    <div class="table-head">
+                        <div class="header-cell col-order">
+                            <span class="head-jp">順</span>
+                            <span class="head-en">Order</span>
+                        </div>
+                        <div class="header-cell col-time">
+                            <span class="head-jp">発車時刻</span>
+                            <span class="head-en">Time</span>
+                        </div>
+                        <div class="header-cell col-type">
+                            <span class="head-jp">種別</span>
+                            <span class="head-en">Type</span>
+                        </div>
+                        <div class="header-cell col-dest">
+                            <span class="head-jp">行先</span>
+                            <span class="head-en">Destination</span>
+                        </div>
+                        <div class="header-cell col-track">
+                            <span class="head-jp">番線</span>
+                            <span class="head-en">Track</span>
+                        </div>
+                    </div>
+                    <div class="row" id="m1-r1"></div>
+                    <div class="row" id="m1-r2"></div>
+                </div>
+            </section>
+
+            <!-- Module 2: Airport Bound -->
+            <section class="module-card">
+                <div class="module-header">
+                    <div class="module-title-box">
+                        <div class="module-name-jp">新千歳空港方面</div>
+                        <div class="module-name-en">For New Chitose Airport</div>
+                    </div>
+                </div>
+                <div class="board-table">
+                    <div class="table-head">
+                        <div class="header-cell col-order">
+                            <span class="head-jp">順</span>
+                            <span class="head-en">Order</span>
+                        </div>
+                        <div class="header-cell col-time">
+                            <span class="head-jp">発車時刻</span>
+                            <span class="head-en">Time</span>
+                        </div>
+                        <div class="header-cell col-type">
+                            <span class="head-jp">種別</span>
+                            <span class="head-en">Type</span>
+                        </div>
+                        <div class="header-cell col-dest">
+                            <span class="head-jp">行先</span>
+                            <span class="head-en">Destination</span>
+                        </div>
+                        <div class="header-cell col-track">
+                            <span class="head-jp">番線</span>
+                            <span class="head-en">Track</span>
+                        </div>
+                    </div>
+                    <div class="row" id="m2-r1"></div>
+                    <div class="row" id="m2-r2"></div>
+                </div>
+            </section>
+
+            <!-- Module 3: Northbound -->
+            <section class="module-card">
+                <div class="module-header">
+                    <div class="module-title-box">
+                        <div class="module-name-jp">江別・岩見沢・旭川・稚内・網走方面</div>
+                        <div class="module-name-en">For Ebetsu, Iwamizawa, Asahikawa, Wakkanai, Abashiri</div>
+                    </div>
+                </div>
+                <div class="board-table">
+                    <div class="table-head">
+                        <div class="header-cell col-order">
+                            <span class="head-jp">順</span>
+                            <span class="head-en">Order</span>
+                        </div>
+                        <div class="header-cell col-time">
+                            <span class="head-jp">発車時刻</span>
+                            <span class="head-en">Time</span>
+                        </div>
+                        <div class="header-cell col-type">
+                            <span class="head-jp">種別</span>
+                            <span class="head-en">Type</span>
+                        </div>
+                        <div class="header-cell col-dest">
+                            <span class="head-jp">行先</span>
+                            <span class="head-en">Destination</span>
+                        </div>
+                        <div class="header-cell col-track">
+                            <span class="head-jp">番線</span>
+                            <span class="head-en">Track</span>
+                        </div>
+                    </div>
+                    <div class="row" id="m3-r1"></div>
+                    <div class="row" id="m3-r2"></div>
+                </div>
+            </section>
+
+            <!-- Module 4: Westbound -->
+            <section class="module-card">
+                <div class="module-header">
+                    <div class="module-title-box">
+                        <div class="module-name-jp">手稲・小樽・倶知安方面</div>
+                        <div class="module-name-en">For Teine, Otaru, Kutchan (Niseko)</div>
+                    </div>
+                </div>
+                <div class="board-table">
+                    <div class="table-head">
+                        <div class="header-cell col-order">
+                            <span class="head-jp">順</span>
+                            <span class="head-en">Order</span>
+                        </div>
+                        <div class="header-cell col-time">
+                            <span class="head-jp">発車時刻</span>
+                            <span class="head-en">Time</span>
+                        </div>
+                        <div class="header-cell col-type">
+                            <span class="head-jp">種別</span>
+                            <span class="head-en">Type</span>
+                        </div>
+                        <div class="header-cell col-dest">
+                            <span class="head-jp">行先</span>
+                            <span class="head-en">Destination</span>
+                        </div>
+                        <div class="header-cell col-track">
+                            <span class="head-jp">番線</span>
+                            <span class="head-en">Track</span>
+                        </div>
+                    </div>
+                    <div class="row" id="m4-r1"></div>
+                    <div class="row" id="m4-r2"></div>
+                </div>
+            </section>
+
+            <!-- Module 5: Sassho Line -->
+            <section class="module-card">
+                <div class="module-header">
+                    <div class="module-title-box">
+                        <div class="module-name-jp">あいの里教育大・北海道医療大学方面</div>
+                        <div class="module-name-en">For Ainosato-Kyoikudai, Hokkaido-Iryodaigaku</div>
+                    </div>
+                </div>
+                <div class="board-table">
+                    <div class="table-head">
+                        <div class="header-cell col-order">
+                            <span class="head-jp">順</span>
+                            <span class="head-en">Order</span>
+                        </div>
+                        <div class="header-cell col-time">
+                            <span class="head-jp">発車時刻</span>
+                            <span class="head-en">Time</span>
+                        </div>
+                        <div class="header-cell col-type">
+                            <span class="head-jp">種別</span>
+                            <span class="head-en">Type</span>
+                        </div>
+                        <div class="header-cell col-dest">
+                            <span class="head-jp">行先</span>
+                            <span class="head-en">Destination</span>
+                        </div>
+                        <div class="header-cell col-track">
+                            <span class="head-jp">番線</span>
+                            <span class="head-en">Track</span>
+                        </div>
+                    </div>
+                    <div class="row" id="m5-r1"></div>
+                    <div class="row" id="m5-r2"></div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</main>
+
+<footer>
+    <p>All mechanical drums (Time, Type, Destination, Track) cycle sequentially with realistic Solari plate inventory.</p>
+    <p>© 2026 JR Hokkaido Mechanical Solari Display System. Synchronized to Japan Standard Time (JST / UTC+9).</p>
+</footer>
+
+<script>
+    /* -------------------------------------------------------------
+       AUTO-ASPECT RATIO UNIFORM RESIZING ENGINE
+    ------------------------------------------------------------- */
+    function adjustScale() {
+        const stage = document.getElementById('viewport-stage');
+        const wrapper = document.getElementById('scale-wrapper');
+
+        const isDualColumn = window.innerWidth >= 1820;
+        const baseWidth = isDualColumn ? 1800 : 880;
+
+        const availableWidth = window.innerWidth - 30;
+        const scale = Math.min(1, Math.max(0.35, availableWidth / baseWidth));
+
+        wrapper.style.transform = `scale(${scale})`;
+        const unscaledHeight = wrapper.offsetHeight;
+        stage.style.height = `${unscaledHeight * scale + 40}px`;
+    }
+
+    window.addEventListener('resize', adjustScale);
+    window.addEventListener('DOMContentLoaded', adjustScale);
+
+    /* -------------------------------------------------------------
+       ACCURATE JST TIME ENGINE
+    ------------------------------------------------------------- */
+    const jstFormatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Tokyo',
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    });
+
+    function getJSTParts() {
+        const parts = jstFormatter.formatToParts(new Date());
+        let h = 0, m = 0, s = 0;
+        for (const p of parts) {
+            if (p.type === 'hour') h = parseInt(p.value, 10);
+            if (p.type === 'minute') m = parseInt(p.value, 10);
+            if (p.type === 'second') s = parseInt(p.value, 10);
+        }
+        if (h === 24) h = 0;
+        return { h, m, s };
+    }
+
+    function getLineDepartures(schedule, jst) {
+        let hours = jst.h;
+        const minutes = jst.m;
+        const seconds = jst.s;
+
+        if (hours < 4) hours += 24;
+
+        const currentFractionalMinute = hours * 60 + minutes + (seconds > 0 ? 0.001 : 0);
+        const lastTrain = schedule[schedule.length - 1];
+
+        if (currentFractionalMinute > lastTrain.m) return [null, null];
+
+        const remaining = schedule.filter(t => t.m >= currentFractionalMinute);
+        return [remaining[0] || null, remaining[1] || null];
+    }
+
+    /* -------------------------------------------------------------
+       UNIVERSAL SEQUENTIAL SPLIT-FLAP DRUM ENGINE
+    ------------------------------------------------------------- */
+    class SolariDrum {
+        constructor(container, flapSequence) {
+            this.container = container;
+            this.flaps = flapSequence;
+            this.currentIndex = 0;
+            this.targetIndex = 0;
+            this.isSpinning = false;
+            this.buildDOM();
+        }
+
+        buildDOM() {
+            this.container.innerHTML = `
+          <div class="half top-static"><div class="inner"></div></div>
+          <div class="half bottom-static"><div class="inner"></div></div>
+          <div class="half fold-down"><div class="inner"></div></div>
+          <div class="half fold-up"><div class="inner"></div></div>
+        `;
+            this.topStatic = this.container.querySelector('.top-static .inner');
+            this.bottomStatic = this.container.querySelector('.bottom-static .inner');
+            this.foldDown = this.container.querySelector('.fold-down .inner');
+            this.foldUp = this.container.querySelector('.fold-up .inner');
+            this.foldUpCard = this.container.querySelector('.fold-up');
+            this.setHTMLDirect(this.flaps[this.currentIndex] || '');
+        }
+
+        setHTMLDirect(html) {
+            this.topStatic.innerHTML = html;
+            this.bottomStatic.innerHTML = html;
+            this.foldDown.innerHTML = html;
+            this.foldUp.innerHTML = html;
+        }
+
+        setTargetByContent(testFn) {
+            let idx = this.flaps.findIndex(testFn);
+            if (idx === -1) idx = 0;
+            this.spinTo(idx);
+        }
+
+        setTarget(idx) {
+            if (idx < 0 || idx >= this.flaps.length) return;
+            this.spinTo(idx);
+        }
+
+        spinTo(targetIdx) {
+            this.targetIndex = targetIdx;
+            if (!this.isSpinning && this.currentIndex !== this.targetIndex) {
+                this.stepForward();
+            }
+        }
+
+        stepForward() {
+            if (this.currentIndex === this.targetIndex) {
+                this.isSpinning = false;
+                return;
+            }
+
+            this.isSpinning = true;
+            const fromIndex = this.currentIndex;
+            const nextIndex = (fromIndex + 1) % this.flaps.length;
+            this.currentIndex = nextIndex;
+
+            this.topStatic.innerHTML = this.flaps[nextIndex];
+            this.bottomStatic.innerHTML = this.flaps[fromIndex];
+            this.foldDown.innerHTML = this.flaps[fromIndex];
+            this.foldUp.innerHTML = this.flaps[nextIndex];
+
+            this.container.classList.remove('flipping');
+            void this.container.offsetWidth;
+            this.container.classList.add('flipping');
+
+            const onEnd = (e) => {
+                if (e.target === this.foldUpCard) {
+                    this.bottomStatic.innerHTML = this.flaps[nextIndex];
+                    this.foldDown.innerHTML = this.flaps[nextIndex];
+                    this.container.classList.remove('flipping');
+                    this.foldUpCard.removeEventListener('animationend', onEnd);
+                    if (this.currentIndex !== this.targetIndex) {
+                        setTimeout(() => this.stepForward(), 20);
+                    } else {
+                        this.isSpinning = false;
+                    }
+                }
+            };
+            this.foldUpCard.addEventListener('animationend', onEnd);
+        }
+    }
+
+    const DIGITS_FLAPS = ['-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+    function makeTypeLeaf(jp, en, plateClass) {
+        const len = jp.length;
+        return `
+        <div class="type-plate ${plateClass}">
+          <div class="type-kanji" data-len="${len}">${jp}</div>
+          <div class="type-romaji">${en}</div>
+        </div>
+      `;
+    }
+
+    const TYPE_PRESETS = [
+        { id: 'BLANK', html: makeTypeLeaf('--', '--', 'type-plate-ended') },
+        { id: 'ENDED', html: makeTypeLeaf('終了', 'TERMINATED', 'type-plate-ended') },
+        { id: 'LOCAL', html: makeTypeLeaf('普通', 'LOCAL', 'type-plate-local') },
+        { id: 'RAPID', html: makeTypeLeaf('快速エアポート', 'RAPID AIRPORT', 'type-plate-rapid') },
+        { id: 'SP_RAPID', html: makeTypeLeaf('特別快速', 'SPECIAL RAPID', 'type-plate-sp-rapid') },
+        { id: 'SEMI_RAPID', html: makeTypeLeaf('区間快速', 'SEMI-RAPID AIRPORT', 'type-plate-rapid') },
+        { id: 'NISEKO', html: makeTypeLeaf('快速ニセコライナー', 'RAPID NISEKO LINER', 'type-plate-rapid') },
+        { id: 'EXP_NISEKO', html: makeTypeLeaf('特急 ニセコ', 'LTD. EXP NISEKO', 'type-plate-ltd-exp') },
+        { id: 'HOKUTO', html: makeTypeLeaf('特急 北斗', 'LTD. EXP HOKUTO', 'type-plate-ltd-exp') },
+        { id: 'SUZURAN', html: makeTypeLeaf('特急 すずらん', 'LTD. EXP SUZURAN', 'type-plate-ltd-exp') },
+        { id: 'TOZACHI', html: makeTypeLeaf('特急 とかち', 'LTD. EXP TOKACHI', 'type-plate-ltd-exp') },
+        { id: 'OZORA', html: makeTypeLeaf('特急 おおぞら', 'LTD. EXP OZORA', 'type-plate-ltd-exp') },
+        { id: 'KAMUI', html: makeTypeLeaf('特急 カムイ', 'LTD. EXP KAMUI', 'type-plate-ltd-exp') },
+        { id: 'LILAC', html: makeTypeLeaf('特急 ライラック', 'LTD. EXP LILAC', 'type-plate-ltd-exp') },
+        { id: 'SOYA', html: makeTypeLeaf('特急 宗谷', 'LTD. EXP SOYA', 'type-plate-ltd-exp') },
+        { id: 'OKHOTSK', html: makeTypeLeaf('特急 オホーツク', 'LTD. EXP OKHOTSK', 'type-plate-ltd-exp') }
+    ];
+    const TYPE_FLAPS = TYPE_PRESETS.map(t => t.html);
+
+    function makeDestLeaf(jp, en) {
+        const len = jp.replace(/[0-9()（） -]/g, '').length;
+        return `
+        <div class="dest-drum-plate">
+          <div class="dest-kanji" data-len="${len}">${jp}</div>
+          <div class="dest-romaji">${en}</div>
+        </div>
+      `;
+    }
+
+    const DEST_PRESETS = [
+        { id: 'BLANK', html: makeDestLeaf('----', '----') },
+        { id: 'ENDED', html: makeDestLeaf('本日の運行は終了しました', 'Service ended for today') },
+        { id: 'TOMAKOMAI', html: makeDestLeaf('苫小牧', 'Tomakomai') },
+        { id: 'HAKODATE', html: makeDestLeaf('函館', 'Hakodate') },
+        { id: 'OBIHIRO', html: makeDestLeaf('帯広', 'Obihiro') },
+        { id: 'KUSHIRO', html: makeDestLeaf('釧路', 'Kushiro') },
+        { id: 'MURORAN', html: makeDestLeaf('室蘭', 'Muroran') },
+        { id: 'HIGASHI_MURORAN', html: makeDestLeaf('東室蘭', 'Higashi-Muroran') },
+        { id: 'CHITOSE', html: makeDestLeaf('千歳', 'Chitose') },
+        { id: 'KITA_HIROSHIMA', html: makeDestLeaf('北広島', 'Kita-Hiroshima') },
+        { id: 'AIRPORT', html: makeDestLeaf('新千歳空港', 'New Chitose Airport') },
+        { id: 'ASAHIKAWA', html: makeDestLeaf('旭川', 'Asahikawa') },
+        { id: 'WAKKANAI', html: makeDestLeaf('稚内', 'Wakkanai') },
+        { id: 'ABASHIRI', html: makeDestLeaf('網走', 'Abashiri') },
+        { id: 'IWAMIZAWA', html: makeDestLeaf('岩見沢', 'Iwamizawa') },
+        { id: 'EBETSU', html: makeDestLeaf('江別', 'Ebetsu') },
+        { id: 'TAKIKAWA', html: makeDestLeaf('滝川', 'Takikawa') },
+        { id: 'TEINE', html: makeDestLeaf('手稲', 'Teine') },
+        { id: 'OTARU', html: makeDestLeaf('小樽', 'Otaru') },
+        { id: 'KUTCHAN', html: makeDestLeaf('倶知安', 'Kutchan') },
+        { id: 'SHIKARIBETSU', html: makeDestLeaf('然別', 'Shikaribetsu') },
+        { id: 'HOSHIMI', html: makeDestLeaf('ほしみ', 'Hoshimi') },
+        { id: 'AINOSATO_KYO', html: makeDestLeaf('あいの里教育大', 'Ainosato-Kyoikudai') },
+        { id: 'AINOSATO_KOEN', html: makeDestLeaf('あいの里公園', 'Ainosato-Koen') },
+        { id: 'IRYODAIGAKU', html: makeDestLeaf('北海道医療大学', 'Hokkaido-Iryodaigaku') },
+        { id: 'TOBETSU', html: makeDestLeaf('当別', 'Tobetsu') }
+    ];
+    const DEST_FLAPS = DEST_PRESETS.map(d => d.html);
+
+    const TRACK_FLAPS = ['-', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+
+    /* -------------------------------------------------------------
+       INITIALIZE MASTER CLOCKS
+    ------------------------------------------------------------- */
+    const localDigits = [
+        new SolariDrum(document.getElementById('lc-h1'), DIGITS_FLAPS),
+        new SolariDrum(document.getElementById('lc-h2'), DIGITS_FLAPS),
+        new SolariDrum(document.getElementById('lc-m1'), DIGITS_FLAPS),
+        new SolariDrum(document.getElementById('lc-m2'), DIGITS_FLAPS),
+        new SolariDrum(document.getElementById('lc-s1'), DIGITS_FLAPS),
+        new SolariDrum(document.getElementById('lc-s2'), DIGITS_FLAPS)
+    ];
+
+    const jstDigits = [
+        new SolariDrum(document.getElementById('jc-h1'), DIGITS_FLAPS),
+        new SolariDrum(document.getElementById('jc-h2'), DIGITS_FLAPS),
+        new SolariDrum(document.getElementById('jc-m1'), DIGITS_FLAPS),
+        new SolariDrum(document.getElementById('jc-m2'), DIGITS_FLAPS),
+        new SolariDrum(document.getElementById('jc-s1'), DIGITS_FLAPS),
+        new SolariDrum(document.getElementById('jc-s2'), DIGITS_FLAPS)
+    ];
+
+    function getLocalTimeZoneString() {
+        let tzName = 'UTC';
+        try {
+            tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local';
+        } catch (e) {}
+
+        const offsetMinutes = -new Date().getTimezoneOffset();
+        const sign = offsetMinutes >= 0 ? '+' : '-';
+        const absMinutes = Math.abs(offsetMinutes);
+        const hours = Math.floor(absMinutes / 60);
+        const mins = absMinutes % 60;
+        const offsetString = mins === 0 ? `UTC${sign}${hours}` : `UTC${sign}${hours}:${String(mins).padStart(2, '0')}`;
+
+        return { tzName, offsetString, offsetMinutes };
+    }
+
+    const localTzInfo = getLocalTimeZoneString();
+    document.getElementById('local-tz-tag').textContent = `${localTzInfo.tzName} (${localTzInfo.offsetString})`;
+
+    const isSameAsJST = localTzInfo.offsetMinutes === 540 &&
+        (localTzInfo.tzName === 'Asia/Tokyo' || localTzInfo.tzName === 'Japan');
+
+    if (!isSameAsJST) {
+        document.getElementById('jst-clock-card').style.display = 'flex';
+    }
+
+    function getLocalDigits() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        return (hh + mm + ss).split('');
+    }
+
+    function getJSTDigits(jst) {
+        const hh = String(jst.h).padStart(2, '0');
+        const mm = String(jst.m).padStart(2, '0');
+        const ss = String(jst.s).padStart(2, '0');
+        return (hh + mm + ss).split('');
+    }
+
+    function createModuleRow(rowEl, prefix) {
+        rowEl.innerHTML = `
+        <div class="col-order tag-order" id="${prefix}-tag">先発</div>
+        <div class="col-time time-group">
+          <div class="flap-unit numeric-drum" id="${prefix}-h1"></div>
+          <div class="flap-unit numeric-drum" id="${prefix}-h2"></div>
+          <div class="colon">:</div>
+          <div class="flap-unit numeric-drum" id="${prefix}-m1"></div>
+          <div class="flap-unit numeric-drum" id="${prefix}-m2"></div>
+        </div>
+        <div class="col-type flap-unit word-drum" id="${prefix}-type"></div>
+        <div class="col-dest flap-unit word-drum" id="${prefix}-dest"></div>
+        <div class="col-track" style="display: flex; justify-content: center;">
+          <div class="flap-unit track-num-drum" id="${prefix}-trk"></div>
+        </div>
+      `;
+
+        return {
+            tag: document.getElementById(`${prefix}-tag`),
+            timeDigits: [
+                new SolariDrum(document.getElementById(`${prefix}-h1`), DIGITS_FLAPS),
+                new SolariDrum(document.getElementById(`${prefix}-h2`), DIGITS_FLAPS),
+                new SolariDrum(document.getElementById(`${prefix}-m1`), DIGITS_FLAPS),
+                new SolariDrum(document.getElementById(`${prefix}-m2`), DIGITS_FLAPS)
+            ],
+            typeDrum: new SolariDrum(document.getElementById(`${prefix}-type`), TYPE_FLAPS),
+            destDrum: new SolariDrum(document.getElementById(`${prefix}-dest`), DEST_FLAPS),
+            trackDrum: new SolariDrum(document.getElementById(`${prefix}-trk`), TRACK_FLAPS)
+        };
+    }
+
+    function makeTrain(h, m, typeId, destId, track) {
+        const totalMinutes = (h < 4 ? h + 24 : h) * 60 + m;
+        return { m: totalMinutes, typeId, destId, track: String(track) };
+    }
+
+    /* -------------------------------------------------------------------------
+       OFFICIAL JR HOKKAIDO TIMETABLES (STATION ID: 091 SAPPORO)
+    ------------------------------------------------------------------------- */
+
+    // Module 1: Southbound Non-Airport Services (Panel A3 Tracks Mapped)
+    const schedSouth = [
+        makeTrain(6, 0, 'HOKUTO', 'HAKODATE', 4),
+        makeTrain(6, 8, 'LOCAL', 'TOMAKOMAI', 10),
+        makeTrain(6, 21, 'LOCAL', 'HIGASHI_MURORAN', 5),
+        makeTrain(6, 35, 'LOCAL', 'TOMAKOMAI', 3),
+        makeTrain(6, 48, 'OZORA', 'KUSHIRO', 6),
+        makeTrain(6, 53, 'HOKUTO', 'HAKODATE', 4),
+        makeTrain(7, 0, 'LOCAL', 'TOMAKOMAI', 7),
+        makeTrain(7, 15, 'LOCAL', 'CHITOSE', 8),
+        makeTrain(7, 30, 'SUZURAN', 'HIGASHI_MURORAN', 6),
+        makeTrain(7, 51, 'LOCAL', 'TOMAKOMAI', 7),
+        makeTrain(7, 58, 'TOZACHI', 'OBIHIRO', 8),
+        makeTrain(8, 11, 'LOCAL', 'CHITOSE', 4),
+        makeTrain(8, 26, 'LOCAL', 'TOMAKOMAI', 9),
+        makeTrain(8, 43, 'HOKUTO', 'HAKODATE', 7),
+        makeTrain(8, 52, 'OZORA', 'KUSHIRO', 8),
+        makeTrain(9, 10, 'LOCAL', 'KITA_HIROSHIMA', 8),
+        makeTrain(9, 21, 'SUZURAN', 'MURORAN', 9),
+        makeTrain(9, 37, 'LOCAL', 'KITA_HIROSHIMA', 9),
+        makeTrain(9, 45, 'HOKUTO', 'HAKODATE', 8),
+        makeTrain(10, 6, 'LOCAL', 'KITA_HIROSHIMA', 8),
+        makeTrain(10, 37, 'LOCAL', 'KITA_HIROSHIMA', 10),
+        makeTrain(10, 45, 'TOZACHI', 'OBIHIRO', 6),
+        makeTrain(10, 56, 'HOKUTO', 'HAKODATE', 8),
+        makeTrain(11, 11, 'LOCAL', 'KITA_HIROSHIMA', 3),
+        makeTrain(11, 37, 'LOCAL', 'KITA_HIROSHIMA', 9),
+        makeTrain(11, 46, 'OZORA', 'KUSHIRO', 8),
+        makeTrain(12, 9, 'HOKUTO', 'HAKODATE', 8),
+        makeTrain(12, 11, 'LOCAL', 'KITA_HIROSHIMA', 9),
+        makeTrain(12, 38, 'LOCAL', 'KITA_HIROSHIMA', 9),
+        makeTrain(13, 10, 'LOCAL', 'KITA_HIROSHIMA', 7),
+        makeTrain(13, 26, 'HOKUTO', 'HAKODATE', 8),
+        makeTrain(13, 37, 'LOCAL', 'KITA_HIROSHIMA', 9),
+        makeTrain(13, 46, 'SUZURAN', 'MURORAN', 7),
+        makeTrain(13, 57, 'OZORA', 'KUSHIRO', 8),
+        makeTrain(14, 10, 'LOCAL', 'KITA_HIROSHIMA', 6),
+        makeTrain(14, 37, 'LOCAL', 'KITA_HIROSHIMA', 7),
+        makeTrain(14, 46, 'HOKUTO', 'HAKODATE', 8),
+        makeTrain(15, 8, 'LOCAL', 'KITA_HIROSHIMA', 4),
+        makeTrain(15, 36, 'LOCAL', 'CHITOSE', 8),
+        makeTrain(15, 45, 'HOKUTO', 'HAKODATE', 7),
+        makeTrain(15, 51, 'TOZACHI', 'OBIHIRO', 6),
+        makeTrain(16, 7, 'SUZURAN', 'MURORAN', 7),
+        makeTrain(16, 15, 'LOCAL', 'TOMAKOMAI', 7),
+        makeTrain(16, 42, 'LOCAL', 'CHITOSE', 7),
+        makeTrain(16, 51, 'HOKUTO', 'HAKODATE', 8),
+        makeTrain(17, 3, 'LOCAL', 'TOMAKOMAI', 9),
+        makeTrain(17, 14, 'LOCAL', 'CHITOSE', 7),
+        makeTrain(17, 26, 'OZORA', 'KUSHIRO', 8),
+        makeTrain(17, 39, 'LOCAL', 'CHITOSE', 7),
+        makeTrain(18, 2, 'LOCAL', 'TOMAKOMAI', 7),
+        makeTrain(18, 26, 'LOCAL', 'CHITOSE', 8),
+        makeTrain(18, 40, 'TOZACHI', 'OBIHIRO', 5),
+        makeTrain(18, 46, 'HOKUTO', 'HAKODATE', 8),
+        makeTrain(18, 53, 'LOCAL', 'TOMAKOMAI', 7),
+        makeTrain(19, 14, 'SUZURAN', 'MURORAN', 7),
+        makeTrain(19, 16, 'LOCAL', 'CHITOSE', 5),
+        makeTrain(19, 39, 'OZORA', 'KUSHIRO', 7),
+        makeTrain(19, 43, 'LOCAL', 'TOMAKOMAI', 10),
+        makeTrain(20, 39, 'LOCAL', 'TOMAKOMAI', 7),
+        makeTrain(21, 8, 'TOZACHI', 'OBIHIRO', 7),
+        makeTrain(21, 12, 'SUZURAN', 'MURORAN', 9),
+        makeTrain(21, 27, 'LOCAL', 'CHITOSE', 9),
+        makeTrain(22, 2, 'LOCAL', 'TOMAKOMAI', 5),
+        makeTrain(22, 47, 'LOCAL', 'TOMAKOMAI', 9),
+        makeTrain(23, 5, 'LOCAL', 'TOMAKOMAI', 5),
+        makeTrain(23, 34, 'LOCAL', 'CHITOSE', 6),
+        makeTrain(23, 59, 'LOCAL', 'CHITOSE', 5)
+    ].sort((a,b) => a.m - b.m);
+
+    // Module 2: Airport Services
+    const schedAirport = [
+        makeTrain(5, 50, 'RAPID', 'AIRPORT', 6),
+        makeTrain(6, 2, 'LOCAL', 'AIRPORT', 6),
+        makeTrain(6, 16, 'RAPID', 'AIRPORT', 6),
+        makeTrain(6, 29, 'RAPID', 'AIRPORT', 6),
+        makeTrain(6, 42, 'RAPID', 'AIRPORT', 5),
+        makeTrain(6, 57, 'SP_RAPID', 'AIRPORT', 5),
+        makeTrain(7, 7, 'RAPID', 'AIRPORT', 6),
+        makeTrain(7, 21, 'RAPID', 'AIRPORT', 5),
+        makeTrain(7, 34, 'RAPID', 'AIRPORT', 5),
+        makeTrain(7, 48, 'RAPID', 'AIRPORT', 6),
+        makeTrain(8, 2, 'SP_RAPID', 'AIRPORT', 6),
+        makeTrain(8, 8, 'RAPID', 'AIRPORT', 5),
+        makeTrain(8, 21, 'RAPID', 'AIRPORT', 6),
+        makeTrain(8, 34, 'RAPID', 'AIRPORT', 6),
+        makeTrain(8, 48, 'RAPID', 'AIRPORT', 6),
+        makeTrain(9, 0, 'RAPID', 'AIRPORT', 6),
+        makeTrain(9, 4, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(9, 18, 'RAPID', 'AIRPORT', 6),
+        makeTrain(9, 30, 'SP_RAPID', 'AIRPORT', 5),
+        makeTrain(9, 34, 'SEMI_RAPID', 'AIRPORT', 6),
+        makeTrain(9, 49, 'RAPID', 'AIRPORT', 6),
+        makeTrain(10, 0, 'RAPID', 'AIRPORT', 6),
+        makeTrain(10, 3, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(10, 18, 'RAPID', 'AIRPORT', 6),
+        makeTrain(10, 30, 'SP_RAPID', 'AIRPORT', 6),
+        makeTrain(10, 33, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(10, 48, 'RAPID', 'AIRPORT', 5),
+        makeTrain(11, 0, 'RAPID', 'AIRPORT', 6),
+        makeTrain(11, 4, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(11, 19, 'RAPID', 'AIRPORT', 6),
+        makeTrain(11, 30, 'SP_RAPID', 'AIRPORT', 6),
+        makeTrain(11, 33, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(11, 48, 'RAPID', 'AIRPORT', 5),
+        makeTrain(12, 0, 'RAPID', 'AIRPORT', 6),
+        makeTrain(12, 3, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(12, 18, 'RAPID', 'AIRPORT', 6),
+        makeTrain(12, 30, 'SP_RAPID', 'AIRPORT', 5),
+        makeTrain(12, 34, 'SEMI_RAPID', 'AIRPORT', 6),
+        makeTrain(12, 49, 'RAPID', 'AIRPORT', 6),
+        makeTrain(13, 0, 'RAPID', 'AIRPORT', 6),
+        makeTrain(13, 4, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(13, 19, 'RAPID', 'AIRPORT', 6),
+        makeTrain(13, 30, 'SP_RAPID', 'AIRPORT', 6),
+        makeTrain(13, 34, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(13, 49, 'RAPID', 'AIRPORT', 6),
+        makeTrain(14, 0, 'RAPID', 'AIRPORT', 6),
+        makeTrain(14, 4, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(14, 18, 'RAPID', 'AIRPORT', 5),
+        makeTrain(14, 30, 'SP_RAPID', 'AIRPORT', 6),
+        makeTrain(14, 34, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(14, 49, 'RAPID', 'AIRPORT', 5),
+        makeTrain(15, 0, 'RAPID', 'AIRPORT', 6),
+        makeTrain(15, 3, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(15, 18, 'RAPID', 'AIRPORT', 6),
+        makeTrain(15, 30, 'SP_RAPID', 'AIRPORT', 6),
+        makeTrain(15, 33, 'SEMI_RAPID', 'AIRPORT', 5),
+        makeTrain(15, 48, 'RAPID', 'AIRPORT', 5),
+        makeTrain(16, 0, 'RAPID', 'AIRPORT', 5),
+        makeTrain(16, 11, 'RAPID', 'AIRPORT', 5),
+        makeTrain(16, 23, 'RAPID', 'AIRPORT', 6),
+        makeTrain(16, 35, 'RAPID', 'AIRPORT', 6),
+        makeTrain(16, 48, 'RAPID', 'AIRPORT', 6),
+        makeTrain(17, 0, 'RAPID', 'AIRPORT', 6),
+        makeTrain(17, 11, 'RAPID', 'AIRPORT', 6),
+        makeTrain(17, 22, 'RAPID', 'AIRPORT', 5),
+        makeTrain(17, 36, 'RAPID', 'AIRPORT', 6),
+        makeTrain(17, 48, 'RAPID', 'AIRPORT', 6),
+        makeTrain(18, 0, 'RAPID', 'AIRPORT', 5),
+        makeTrain(18, 12, 'RAPID', 'AIRPORT', 5),
+        makeTrain(18, 24, 'RAPID', 'AIRPORT', 6),
+        makeTrain(18, 37, 'RAPID', 'AIRPORT', 5),
+        makeTrain(18, 48, 'RAPID', 'AIRPORT', 6),
+        makeTrain(19, 0, 'RAPID', 'AIRPORT', 5),
+        makeTrain(19, 11, 'RAPID', 'AIRPORT', 6),
+        makeTrain(19, 24, 'RAPID', 'AIRPORT', 5),
+        makeTrain(19, 36, 'RAPID', 'AIRPORT', 6),
+        makeTrain(19, 50, 'RAPID', 'AIRPORT', 5),
+        makeTrain(20, 4, 'RAPID', 'AIRPORT', 6),
+        makeTrain(20, 18, 'RAPID', 'AIRPORT', 6),
+        makeTrain(20, 47, 'RAPID', 'AIRPORT', 6),
+        makeTrain(21, 0, 'RAPID', 'AIRPORT', 6),
+        makeTrain(21, 37, 'LOCAL', 'AIRPORT', 6),
+        makeTrain(22, 25, 'LOCAL', 'AIRPORT', 6)
+    ].sort((a,b) => a.m - b.m);
+
+    // Module 3: Northbound Services
+    const schedNorth = [
+        makeTrain(6, 0, 'LOCAL', 'ASAHIKAWA', 7),
+        makeTrain(6, 16, 'LOCAL', 'EBETSU', 7),
+        makeTrain(6, 29, 'LILAC', 'ASAHIKAWA', 9),
+        makeTrain(6, 35, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(6, 52, 'OKHOTSK', 'ABASHIRI', 10),
+        makeTrain(6, 57, 'LOCAL', 'IWAMIZAWA', 8),
+        makeTrain(7, 13, 'LILAC', 'ASAHIKAWA', 9),
+        makeTrain(7, 15, 'LOCAL', 'EBETSU', 10),
+        makeTrain(7, 30, 'SOYA', 'WAKKANAI', 7),
+        makeTrain(7, 33, 'LOCAL', 'IWAMIZAWA', 8),
+        makeTrain(8, 0, 'LILAC', 'ASAHIKAWA', 10),
+        makeTrain(8, 2, 'LOCAL', 'IWAMIZAWA', 9),
+        makeTrain(8, 18, 'LOCAL', 'EBETSU', 8),
+        makeTrain(8, 35, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(8, 43, 'LOCAL', 'IWAMIZAWA', 11),
+        makeTrain(8, 52, 'LOCAL', 'EBETSU', 9),
+        makeTrain(9, 0, 'KAMUI', 'ASAHIKAWA', 10),
+        makeTrain(9, 10, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(9, 23, 'LOCAL', 'IWAMIZAWA', 8),
+        makeTrain(9, 30, 'KAMUI', 'ASAHIKAWA', 10),
+        makeTrain(9, 46, 'LOCAL', 'EBETSU', 10),
+        makeTrain(10, 0, 'LILAC', 'ASAHIKAWA', 10),
+        makeTrain(10, 7, 'LOCAL', 'IWAMIZAWA', 9),
+        makeTrain(10, 26, 'LOCAL', 'IWAMIZAWA', 8),
+        makeTrain(10, 45, 'LOCAL', 'EBETSU', 9),
+        makeTrain(11, 0, 'LILAC', 'ASAHIKAWA', 10),
+        makeTrain(11, 6, 'LOCAL', 'IWAMIZAWA', 8),
+        makeTrain(11, 23, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(11, 45, 'LOCAL', 'EBETSU', 10),
+        makeTrain(12, 0, 'LILAC', 'ASAHIKAWA', 10),
+        makeTrain(12, 8, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(12, 27, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(12, 43, 'LOCAL', 'EBETSU', 10),
+        makeTrain(13, 0, 'KAMUI', 'ASAHIKAWA', 9),
+        makeTrain(13, 7, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(13, 26, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(13, 43, 'LOCAL', 'EBETSU', 10),
+        makeTrain(14, 0, 'KAMUI', 'ASAHIKAWA', 9),
+        makeTrain(14, 7, 'LOCAL', 'IWAMIZAWA', 8),
+        makeTrain(14, 23, 'LOCAL', 'IWAMIZAWA', 9),
+        makeTrain(14, 30, 'LILAC', 'ASAHIKAWA', 10),
+        makeTrain(14, 47, 'LOCAL', 'EBETSU', 10),
+        makeTrain(15, 0, 'LILAC', 'ASAHIKAWA', 9),
+        makeTrain(15, 7, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(15, 23, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(15, 30, 'OKHOTSK', 'ABASHIRI', 9),
+        makeTrain(15, 37, 'LOCAL', 'EBETSU', 10),
+        makeTrain(15, 46, 'LOCAL', 'EBETSU', 10),
+        makeTrain(15, 53, 'LOCAL', 'EBETSU', 7),
+        makeTrain(16, 0, 'LILAC', 'ASAHIKAWA', 8),
+        makeTrain(16, 5, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(16, 22, 'LOCAL', 'EBETSU', 10),
+        makeTrain(16, 30, 'KAMUI', 'ASAHIKAWA', 9),
+        makeTrain(16, 37, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(16, 53, 'LOCAL', 'EBETSU', 10),
+        makeTrain(17, 0, 'KAMUI', 'ASAHIKAWA', 8),
+        makeTrain(17, 5, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(17, 23, 'LOCAL', 'EBETSU', 7),
+        makeTrain(17, 30, 'LILAC', 'ASAHIKAWA', 9),
+        makeTrain(17, 38, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(17, 46, 'LOCAL', 'EBETSU', 9),
+        makeTrain(17, 53, 'LOCAL', 'IWAMIZAWA', 7),
+        makeTrain(18, 0, 'KAMUI', 'ASAHIKAWA', 9),
+        makeTrain(18, 4, 'LOCAL', 'EBETSU', 10),
+        makeTrain(18, 14, 'LOCAL', 'IWAMIZAWA', 8),
+        makeTrain(18, 30, 'LILAC', 'ASAHIKAWA', 9),
+        makeTrain(18, 38, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(18, 50, 'LOCAL', 'EBETSU', 10),
+        makeTrain(19, 0, 'LILAC', 'ASAHIKAWA', 8),
+        makeTrain(19, 3, 'LOCAL', 'EBETSU', 10),
+        makeTrain(19, 14, 'LOCAL', 'IWAMIZAWA', 9),
+        makeTrain(19, 25, 'LOCAL', 'EBETSU', 9),
+        makeTrain(19, 37, 'LOCAL', 'TAKIKAWA', 9),
+        makeTrain(19, 48, 'LOCAL', 'EBETSU', 6),
+        makeTrain(20, 0, 'LILAC', 'ASAHIKAWA', 10),
+        makeTrain(20, 3, 'LOCAL', 'EBETSU', 9),
+        makeTrain(20, 11, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(20, 20, 'LOCAL', 'EBETSU', 9),
+        makeTrain(20, 30, 'LOCAL', 'EBETSU', 10),
+        makeTrain(20, 40, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(20, 52, 'LOCAL', 'EBETSU', 7),
+        makeTrain(21, 0, 'KAMUI', 'ASAHIKAWA', 9),
+        makeTrain(21, 4, 'LOCAL', 'EBETSU', 10),
+        makeTrain(21, 15, 'LOCAL', 'IWAMIZAWA', 8),
+        makeTrain(21, 34, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(21, 47, 'LOCAL', 'EBETSU', 10),
+        makeTrain(22, 0, 'KAMUI', 'ASAHIKAWA', 9),
+        makeTrain(22, 11, 'LOCAL', 'IWAMIZAWA', 7),
+        makeTrain(22, 37, 'LOCAL', 'TAKIKAWA', 9),
+        makeTrain(22, 58, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(23, 23, 'LOCAL', 'IWAMIZAWA', 9),
+        makeTrain(23, 42, 'LOCAL', 'IWAMIZAWA', 10),
+        makeTrain(23, 59, 'LOCAL', 'IWAMIZAWA', 7)
+    ].sort((a,b) => a.m - b.m);
+
+    // Module 4: Westbound Services (Panel A1)
+    const schedWest = [
+        makeTrain(6, 9, 'LOCAL', 'SHIKARIBETSU', 2),
+        makeTrain(6, 28, 'LOCAL', 'OTARU', 4),
+        makeTrain(6, 52, 'LOCAL', 'OTARU', 2),
+        makeTrain(7, 5, 'LOCAL', 'OTARU', 3),
+        makeTrain(7, 14, 'LOCAL', 'OTARU', 4),
+        makeTrain(7, 23, 'LOCAL', 'HOSHIMI', 2),
+        makeTrain(7, 33, 'LOCAL', 'OTARU', 3),
+        makeTrain(7, 45, 'LOCAL', 'OTARU', 3),
+        makeTrain(7, 51, 'LOCAL', 'TEINE', 4),
+        makeTrain(7, 56, 'EXP_NISEKO', 'HAKODATE', 2),
+        makeTrain(7, 59, 'LOCAL', 'OTARU', 3),
+        makeTrain(8, 6, 'LOCAL', 'OTARU', 3),
+        makeTrain(8, 13, 'LOCAL', 'TEINE', 2),
+        makeTrain(8, 17, 'LOCAL', 'OTARU', 3),
+        makeTrain(8, 25, 'LOCAL', 'OTARU', 4),
+        makeTrain(8, 30, 'LOCAL', 'TEINE', 3),
+        makeTrain(8, 34, 'LOCAL', 'TEINE', 4),
+        makeTrain(8, 41, 'LOCAL', 'OTARU', 3),
+        makeTrain(9, 3, 'LOCAL', 'TEINE', 2),
+        makeTrain(9, 10, 'RAPID', 'OTARU', 3),
+        makeTrain(9, 16, 'LOCAL', 'OTARU', 2),
+        makeTrain(9, 25, 'LOCAL', 'OTARU', 4),
+        makeTrain(9, 33, 'RAPID', 'OTARU', 3),
+        makeTrain(9, 39, 'LOCAL', 'HOSHIMI', 2),
+        makeTrain(9, 51, 'LOCAL', 'TEINE', 3),
+        makeTrain(10, 0, 'RAPID', 'OTARU', 4),
+        makeTrain(10, 6, 'LOCAL', 'OTARU', 3),
+        makeTrain(10, 23, 'LOCAL', 'OTARU', 3),
+        makeTrain(10, 30, 'SP_RAPID', 'OTARU', 4),
+        makeTrain(10, 38, 'LOCAL', 'TEINE', 3),
+        makeTrain(10, 52, 'LOCAL', 'TEINE', 2),
+        makeTrain(11, 0, 'RAPID', 'OTARU', 3),
+        makeTrain(11, 6, 'LOCAL', 'OTARU', 2),
+        makeTrain(11, 22, 'LOCAL', 'OTARU', 2),
+        makeTrain(11, 30, 'SP_RAPID', 'OTARU', 4),
+        makeTrain(11, 38, 'LOCAL', 'TEINE', 3),
+        makeTrain(11, 52, 'LOCAL', 'TEINE', 2),
+        makeTrain(12, 0, 'RAPID', 'OTARU', 4),
+        makeTrain(12, 9, 'LOCAL', 'HOSHIMI', 3),
+        makeTrain(12, 24, 'LOCAL', 'OTARU', 3),
+        makeTrain(12, 30, 'SP_RAPID', 'OTARU', 4),
+        makeTrain(12, 39, 'LOCAL', 'HOSHIMI', 4),
+        makeTrain(12, 52, 'LOCAL', 'TEINE', 2),
+        makeTrain(13, 0, 'RAPID', 'OTARU', 4),
+        makeTrain(13, 7, 'LOCAL', 'HOSHIMI', 2),
+        makeTrain(13, 22, 'LOCAL', 'OTARU', 2),
+        makeTrain(13, 30, 'SP_RAPID', 'OTARU', 4),
+        makeTrain(13, 41, 'LOCAL', 'HOSHIMI', 4),
+        makeTrain(13, 52, 'LOCAL', 'TEINE', 2),
+        makeTrain(14, 0, 'RAPID', 'OTARU', 4),
+        makeTrain(14, 8, 'LOCAL', 'HOSHIMI', 2),
+        makeTrain(14, 22, 'LOCAL', 'OTARU', 2),
+        makeTrain(14, 30, 'SP_RAPID', 'OTARU', 4),
+        makeTrain(14, 37, 'LOCAL', 'HOSHIMI', 2),
+        makeTrain(14, 52, 'LOCAL', 'TEINE', 2),
+        makeTrain(15, 0, 'RAPID', 'OTARU', 3),
+        makeTrain(15, 7, 'LOCAL', 'OTARU', 2),
+        makeTrain(15, 22, 'LOCAL', 'OTARU', 2),
+        makeTrain(15, 30, 'SP_RAPID', 'OTARU', 4),
+        makeTrain(15, 37, 'LOCAL', 'OTARU', 2),
+        makeTrain(15, 50, 'LOCAL', 'TEINE', 2),
+        makeTrain(16, 0, 'RAPID', 'OTARU', 4),
+        makeTrain(16, 8, 'LOCAL', 'OTARU', 3),
+        makeTrain(16, 22, 'LOCAL', 'HOSHIMI', 3),
+        makeTrain(16, 30, 'SP_RAPID', 'OTARU', 4),
+        makeTrain(16, 41, 'LOCAL', 'OTARU', 2),
+        makeTrain(16, 51, 'LOCAL', 'TEINE', 2),
+        makeTrain(16, 56, 'LOCAL', 'OTARU', 3),
+        makeTrain(17, 5, 'LOCAL', 'OTARU', 3),
+        makeTrain(17, 11, 'RAPID', 'OTARU', 4),
+        makeTrain(17, 16, 'LOCAL', 'HOSHIMI', 2),
+        makeTrain(17, 26, 'LOCAL', 'OTARU', 3),
+        makeTrain(17, 35, 'LOCAL', 'OTARU', 3),
+        makeTrain(17, 40, 'RAPID', 'OTARU', 4),
+        makeTrain(17, 44, 'LOCAL', 'OTARU', 3),
+        makeTrain(17, 50, 'NISEKO', 'KUTCHAN', 2),
+        makeTrain(17, 53, 'LOCAL', 'HOSHIMI', 3),
+        makeTrain(17, 58, 'LOCAL', 'TEINE', 4),
+        makeTrain(18, 4, 'LOCAL', 'OTARU', 3),
+        makeTrain(18, 9, 'RAPID', 'OTARU', 4),
+        makeTrain(18, 19, 'LOCAL', 'HOSHIMI', 2),
+        makeTrain(18, 24, 'LOCAL', 'OTARU', 3),
+        makeTrain(18, 35, 'LOCAL', 'OTARU', 3),
+        makeTrain(18, 40, 'RAPID', 'OTARU', 4),
+        makeTrain(18, 43, 'LOCAL', 'HOSHIMI', 3),
+        makeTrain(18, 50, 'LOCAL', 'OTARU', 2),
+        makeTrain(18, 57, 'LOCAL', 'TEINE', 4),
+        makeTrain(19, 5, 'LOCAL', 'HOSHIMI', 4),
+        makeTrain(19, 12, 'RAPID', 'OTARU', 4),
+        makeTrain(19, 19, 'LOCAL', 'OTARU', 3),
+        makeTrain(19, 25, 'LOCAL', 'TEINE', 4),
+        makeTrain(19, 32, 'LOCAL', 'HOSHIMI', 3),
+        makeTrain(19, 38, 'RAPID', 'OTARU', 4),
+        makeTrain(19, 54, 'LOCAL', 'OTARU', 3),
+        makeTrain(20, 3, 'LOCAL', 'TEINE', 2),
+        makeTrain(20, 7, 'LOCAL', 'OTARU', 4),
+        makeTrain(20, 17, 'LOCAL', 'OTARU', 2),
+        makeTrain(20, 25, 'LOCAL', 'TEINE', 3),
+        makeTrain(20, 32, 'LOCAL', 'OTARU', 2),
+        makeTrain(20, 44, 'LOCAL', 'OTARU', 2),
+        makeTrain(20, 56, 'LOCAL', 'TEINE', 3),
+        makeTrain(21, 5, 'LOCAL', 'OTARU', 4),
+        makeTrain(21, 16, 'LOCAL', 'OTARU', 2),
+        makeTrain(21, 30, 'LOCAL', 'OTARU', 4),
+        makeTrain(21, 38, 'LOCAL', 'OTARU', 3),
+        makeTrain(21, 48, 'LOCAL', 'TEINE', 2),
+        makeTrain(21, 58, 'LOCAL', 'OTARU', 3),
+        makeTrain(22, 9, 'LOCAL', 'HOSHIMI', 2),
+        makeTrain(22, 20, 'LOCAL', 'OTARU', 4),
+        makeTrain(22, 30, 'LOCAL', 'TEINE', 4),
+        makeTrain(22, 38, 'LOCAL', 'OTARU', 2),
+        makeTrain(22, 53, 'LOCAL', 'OTARU', 2),
+        makeTrain(23, 6, 'LOCAL', 'TEINE', 4),
+        makeTrain(23, 22, 'LOCAL', 'TEINE', 3),
+        makeTrain(23, 30, 'LOCAL', 'OTARU', 4),
+        makeTrain(23, 50, 'LOCAL', 'OTARU', 4),
+        makeTrain(23, 59, 'LOCAL', 'TEINE', 3)
+    ].sort((a,b) => a.m - b.m);
+
+    // Module 5: Sasshō Line / Gakuen-Toshi Line
+    const schedSassho = [
+        makeTrain(6, 19, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(6, 40, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(6, 54, 'LOCAL', 'AINOSATO_KYO', 11),
+        makeTrain(7, 10, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(7, 41, 'LOCAL', 'AINOSATO_KYO', 11),
+        makeTrain(8, 1, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(8, 14, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(8, 29, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(8, 57, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(9, 25, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(9, 51, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(10, 20, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(10, 40, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(11, 0, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(11, 20, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(11, 40, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(12, 0, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(12, 20, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(12, 40, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(13, 0, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(13, 20, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(13, 40, 'LOCAL', 'TOBETSU', 11),
+        makeTrain(14, 0, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(14, 20, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(14, 40, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(15, 0, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(15, 20, 'LOCAL', 'TOBETSU', 11),
+        makeTrain(15, 40, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(16, 0, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(16, 20, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(16, 40, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(17, 0, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(17, 15, 'LOCAL', 'TOBETSU', 11),
+        makeTrain(17, 30, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(17, 45, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(18, 0, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(18, 15, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(18, 30, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(18, 45, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(19, 0, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(19, 20, 'LOCAL', 'TOBETSU', 11),
+        makeTrain(19, 40, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(20, 0, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(20, 20, 'LOCAL', 'TOBETSU', 11),
+        makeTrain(20, 40, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(21, 0, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(21, 20, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(21, 40, 'LOCAL', 'TOBETSU', 11),
+        makeTrain(22, 0, 'LOCAL', 'IRYODAIGAKU', 11),
+        makeTrain(22, 20, 'LOCAL', 'TOBETSU', 11),
+        makeTrain(22, 40, 'LOCAL', 'AINOSATO_KOEN', 11),
+        makeTrain(23, 8, 'LOCAL', 'TOBETSU', 11),
+        makeTrain(23, 38, 'LOCAL', 'TOBETSU', 11),
+        makeTrain(23, 59, 'LOCAL', 'AINOSATO_KOEN', 11)
+    ].sort((a,b) => a.m - b.m);
+
+    // Instantiate Modules
+    const modules = [
+        { sched: schedSouth, r1: createModuleRow(document.getElementById('m1-r1'), 'm1r1'), r2: createModuleRow(document.getElementById('m1-r2'), 'm1r2') },
+        { sched: schedAirport, r1: createModuleRow(document.getElementById('m2-r1'), 'm2r1'), r2: createModuleRow(document.getElementById('m2-r2'), 'm2r2') },
+        { sched: schedNorth, r1: createModuleRow(document.getElementById('m3-r1'), 'm3r1'), r2: createModuleRow(document.getElementById('m3-r2'), 'm3r2') },
+        { sched: schedWest, r1: createModuleRow(document.getElementById('m4-r1'), 'm4r1'), r2: createModuleRow(document.getElementById('m4-r2'), 'm4r2') },
+        { sched: schedSassho, r1: createModuleRow(document.getElementById('m5-r1'), 'm5r1'), r2: createModuleRow(document.getElementById('m5-r2'), 'm5r2') }
+    ];
+
+    modules.forEach(m => {
+        m.r1.tag.textContent = '先発';
+        m.r2.tag.textContent = '次発';
+        m.r2.tag.style.color = '#7f8a96';
+    });
+
+    function updateRowUI(rowObj, trainData, isFirst) {
+        if (!trainData) {
+            rowObj.timeDigits.forEach(d => d.setTarget(0));
+            rowObj.typeDrum.setTargetByContent((_, i) => TYPE_PRESETS[i].id === 'ENDED');
+            rowObj.destDrum.setTargetByContent((_, i) => DEST_PRESETS[i].id === (isFirst ? 'ENDED' : 'BLANK'));
+            rowObj.trackDrum.setTarget(0);
+            return;
+        }
+
+        const norm = trainData.m % 1440;
+        const hh = String(Math.floor(norm / 60)).padStart(2, '0');
+        const mm = String(norm % 60).padStart(2, '0');
+        const timeChars = (hh + mm).split('');
+        rowObj.timeDigits.forEach((d, i) => {
+            const char = timeChars[i];
+            const idx = DIGITS_FLAPS.indexOf(char);
+            d.setTarget(idx !== -1 ? idx : 0);
+        });
+
+        const typeIdx = TYPE_PRESETS.findIndex(t => t.id === trainData.typeId);
+        rowObj.typeDrum.setTarget(typeIdx !== -1 ? typeIdx : 0);
+
+        const destIdx = DEST_PRESETS.findIndex(d => d.id === trainData.destId);
+        rowObj.destDrum.setTarget(destIdx !== -1 ? destIdx : 0);
+
+        const trackIdx = TRACK_FLAPS.indexOf(trainData.track);
+        rowObj.trackDrum.setTarget(trackIdx !== -1 ? trackIdx : 0);
+    }
+
+    setInterval(() => {
+        const localArr = getLocalDigits();
+        localDigits.forEach((d, i) => {
+            const idx = DIGITS_FLAPS.indexOf(localArr[i]);
+            d.setTarget(idx);
+        });
+
+        const jst = getJSTParts();
+        if (!isSameAsJST) {
+            const jstArr = getJSTDigits(jst);
+            jstDigits.forEach((d, i) => {
+                const idx = DIGITS_FLAPS.indexOf(jstArr[i]);
+                d.setTarget(idx);
+            });
+        }
+
+        modules.forEach(m => {
+            const [t1, t2] = getLineDepartures(m.sched, jst);
+            updateRowUI(m.r1, t1, true);
+            updateRowUI(m.r2, t2, false);
+        });
+    }, 1000);
+</script>
+</body>
+</html>
